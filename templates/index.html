@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduReport — School Report Generator</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--ink);
+    }
+
+    .hero {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+    }
+
+    /* Left panel */
+    .hero-left {
+      background: var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 80px 64px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-left::before {
+      content: '';
+      position: absolute;
+      top: -80px;
+      left: -80px;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(200, 155, 60, .15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(200, 155, 60, .12);
+      border: 1px solid rgba(200, 155, 60, .3);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 100px;
+      margin-bottom: 32px;
+      width: fit-content;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 52px;
+      line-height: 1.1;
+      color: var(--white);
+      margin-bottom: 20px;
+    }
+
+    .hero-title em {
+      font-style: normal;
+      color: var(--gold);
+    }
+
+    .hero-subtitle {
+      font-size: 16px;
+      color: #888;
+      line-height: 1.7;
+      max-width: 380px;
+      margin-bottom: 48px;
+      font-weight: 300;
+    }
+
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: #bbb;
+    }
+
+    .feature-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(200, 155, 60, .1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Right panel */
+    .hero-right {
+      background: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 48px;
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .auth-tabs {
+      display: flex;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 32px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: all .2s;
+    }
+
+    .auth-tab.active {
+      color: var(--ink);
+      border-bottom-color: var(--gold);
+    }
+
+    .auth-panel {
+      display: none;
+    }
+
+    .auth-panel.active {
+      display: block;
+    }
+
+    .auth-heading {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    .auth-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 768px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-left {
+        display: none;
+      }
+
+      .hero-right {
+        padding: 40px 24px;
+        min-height: 100vh;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="hero">
+    <!-- Left: branding -->
+    <div class="hero-left">
+      <div class="hero-tag">✦ School Report Generator</div>
+      <h1 class="hero-title">Beautiful reports<br>for every <em>school</em></h1>
+      <p class="hero-subtitle">Upload an Excel sheet, get print-ready student reports in seconds — with your school's
+        badge, colours, and custom fields.</p>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-icon">🏫</div>
+          Fully branded with your school's logo and colours
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">📊</div>
+          Custom columns — define any subjects or scores
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🖨️</div>
+          Print-ready reports, one per student
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">☁️</div>
+          Works from any device, no installation needed
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: auth forms -->
+    <div class="hero-right">
+      <div class="auth-box">
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+          <button class="auth-tab" onclick="switchTab('register')">Create Account</button>
+        </div>
+
+        <!-- Login -->
+        <div class="auth-panel active" id="panel-login">
+          <h2 class="auth-heading">Welcome back</h2>
+          <p class="auth-sub">Sign in to your school account</p>
+          <div id="toast-login" class="toast"></div>
+          <div class="form-group">
+            <label class="field-label">Email Address</label>
+            <input type="email" id="login-email" placeholder="school@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="field-label">Password</label>
+            <input type="password" id="login-password" placeholder="••••••••"
+              onkeydown="if(event.key==='Enter') doLogin()" />
+          </div>
+          <button class="btn btn-primary btn-full" onclick="doLogin()" style="margin-top:8px">
+            Sign In →
+          </button>
+        </div>
+
+        <!-- Register -->
+        <div class="auth-panel" id="panel-register">
+          <h2 class="auth-heading">Get started</h2>
+          <p class="auth-sub">Create your school account — free</p>
+          <div id="toast-register" class="toast"></div>
+          <div class="form-group">
+            <label class="field-label">Email Address</label>
+            <input type="email" id="reg-email" placeholder="school@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="field-label">Password</label>
+            <input type="password" id="reg-password" placeholder="At least 6 characters" />
+          </div>
+          <div class="form-group">
+            <label class="field-label">Confirm Password</label>
+            <input type="password" id="reg-confirm" placeholder="Repeat password"
+              onkeydown="if(event.key==='Enter') doRegister()" />
+          </div>
+          <button class="btn btn-primary btn-full" onclick="doRegister()" style="margin-top:8px">
+            Create Account →
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <p>Signing you in…</p>
+  </div>
+
+  <script>
+    function switchTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach((t, i) => t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register')));
+      document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+    }
+
+    function toast(id, msg, type = 'error') {
+      const el = document.getElementById('toast-' + id);
+      el.className = 'toast ' + type;
+      el.textContent = (type === 'error' ? '⚠️ ' : '✅ ') + msg;
+    }
+    function clearToast(id) { document.getElementById('toast-' + id).className = 'toast'; }
+
+    async function doLogin() {
+      clearToast('login');
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      if (!email || !password) return toast('login', 'Please fill in all fields');
+      document.getElementById('loading').classList.add('active');
+      try {
+        const res = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+        const data = await res.json();
+        document.getElementById('loading').classList.remove('active');
+        if (data.error) return toast('login', data.error);
+        window.location.href = data.has_profile ? '/dashboard' : '/setup';
+      } catch (e) {
+        document.getElementById('loading').classList.remove('active');
+        toast('login', 'Connection error. Is the server running?');
+      }
+    }
+
+    async function doRegister() {
+      clearToast('register');
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+      if (!email || !password) return toast('register', 'Please fill in all fields');
+      if (password !== confirm) return toast('register', 'Passwords do not match');
+      if (password.length < 6) return toast('register', 'Password must be at least 6 characters');
+      document.getElementById('loading').classList.add('active');
+      try {
+        const res = await fetch('/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+        const data = await res.json();
+        document.getElementById('loading').classList.remove('active');
+        if (data.error) return toast('register', data.error);
+        toast('register', 'Account created! Now sign in.', 'success');
+        setTimeout(() => switchTab('login'), 1500);
+      } catch (e) {
+        document.getElementById('loading').classList.remove('active');
+        toast('register', 'Connection error. Is the server running?');
+      }
+    }
+  </script>
+</body>
+
+</html>

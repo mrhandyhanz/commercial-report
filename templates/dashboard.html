@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — EduReport</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    body { background: #e8e4dc; }
+    .page-wrap { max-width: 900px; margin: 0 auto; padding: 48px 24px 80px; }
+
+    /* School identity strip */
+    .school-strip {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      display: flex; align-items: center; gap: 20px;
+      margin-bottom: 32px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.04);
+    }
+    .school-badge {
+      width: 64px; height: 64px;
+      border-radius: 50%; border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; overflow: hidden; flex-shrink: 0;
+      background: var(--cream);
+    }
+    .school-badge img { width: 100%; height: 100%; object-fit: contain; }
+    .school-strip-info h2 { font-size: 22px; }
+    .school-strip-info p  { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .school-strip-actions { margin-left: auto; display: flex; gap: 10px; }
+
+    /* Upload card */
+    .upload-card { background: var(--white); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 32px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    .upload-card-header {
+      background: var(--ink); padding: 18px 28px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .upload-card-header h3 { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--white); }
+    .upload-card-body { padding: 28px; }
+
+    .term-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+    /* Columns preview */
+    .cols-preview {
+      background: var(--cream); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 12px; color: var(--muted);
+    }
+    .cols-preview strong { color: var(--ink); }
+    .col-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 4px; padding: 2px 8px;
+      font-size: 11px; margin: 3px 3px 0 0;
+    }
+    .col-chip.score { border-color: #a8d8bc; color: var(--success); }
+    .col-chip.text  { border-color: #bbb; color: var(--muted); }
+
+    /* History */
+    .history-card { background: var(--white); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    .history-header { padding: 18px 28px; border-bottom: 1px solid var(--border); }
+    .history-header h3 { font-family: 'Playfair Display', serif; font-size: 18px; }
+    .history-body { padding: 0 28px; }
+    .empty-history { text-align: center; padding: 40px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="/dashboard">
+    <div class="nav-logo">E</div>
+    <span class="nav-title">EduReport</span>
+  </a>
+  <div class="nav-links">
+    <a href="/dashboard" class="nav-link active">Dashboard</a>
+    <a href="/settings"  class="nav-link">Settings</a>
+    <a href="/auth/logout" class="nav-link">Sign Out</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- School identity -->
+  <div class="school-strip">
+    <div class="school-badge">
+      {% if school.badge_url %}
+        <img src="{{ school.badge_url }}" alt="badge"/>
+      {% else %}
+        🏫
+      {% endif %}
+    </div>
+    <div class="school-strip-info">
+      <h2>{{ school.school_name }}</h2>
+      <p>{{ school.address }}{% if school.motto %} · <em>{{ school.motto }}</em>{% endif %}</p>
+    </div>
+    <div class="school-strip-actions">
+      <a href="/settings" class="btn btn-ghost" style="font-size:13px">⚙ Settings</a>
+    </div>
+  </div>
+
+  <!-- Upload card -->
+  <div class="upload-card">
+    <div class="upload-card-header">
+      <span style="font-size:20px">📊</span>
+      <h3>Generate Reports</h3>
+    </div>
+    <div class="upload-card-body">
+
+      <!-- Columns preview -->
+      <div class="cols-preview">
+        <strong>Your defined columns:</strong>
+        <span style="color:var(--muted)"> NAME · REG NO · CLASS</span>
+        {% for col in school.columns %}
+        <span class="col-chip {{ col.type }}">{{ col.name }}{% if col.type == 'score' %} #{% endif %}</span>
+        {% endfor %}
+      </div>
+
+      <div class="term-row">
+        <div class="form-group" style="margin:0">
+          <label class="field-label">Academic Term</label>
+          <select id="term">
+            <option>Term 1</option>
+            <option>Term 2</option>
+            <option selected>Term 3</option>
+            <option>Semester 1</option>
+            <option>Semester 2</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="field-label">Year</label>
+          <input type="number" id="year" value="2025" min="2000" max="2099"/>
+        </div>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".xlsx,.xls"/>
+        <div class="drop-icon">📂</div>
+        <h3>Drop your Excel file here</h3>
+        <p>or click to browse &nbsp;·&nbsp; .xlsx / .xls</p>
+      </div>
+      <div class="file-tag" id="fileTag">✅ <span id="fileName"></span></div>
+
+      <div id="toast" class="toast" style="margin-top:14px"></div>
+      <button class="btn btn-primary btn-full" id="genBtn" onclick="generate()" disabled style="margin-top:18px">
+        ⚡ Generate Reports
+      </button>
+    </div>
+  </div>
+
+  <!-- Upload history -->
+  <div class="history-card">
+    <div class="history-header">
+      <h3>Recent Uploads</h3>
+    </div>
+    <div class="history-body">
+      <div class="empty-history" id="emptyHistory">
+        No uploads yet. Generate your first report above!
+      </div>
+      <table class="history-table" id="histTable" style="display:none">
+        <thead>
+          <tr>
+            <th>Class</th><th>Term</th><th>Year</th><th>Students</th><th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div id="loading"><div class="spinner"></div><p>Processing Excel file…</p></div>
+
+<script>
+  const fileInput = document.getElementById('fileInput');
+  const dropZone  = document.getElementById('dropZone');
+
+  fileInput.addEventListener('change', () => { if(fileInput.files[0]) showFile(fileInput.files[0]); });
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('dragover');
+    if(e.dataTransfer.files[0]) { fileInput.files = e.dataTransfer.files; showFile(e.dataTransfer.files[0]); }
+  });
+
+  function showFile(f) {
+    document.getElementById('fileName').textContent = f.name;
+    document.getElementById('fileTag').classList.add('visible');
+    document.getElementById('genBtn').disabled = false;
+    document.getElementById('toast').className = 'toast';
+  }
+
+  async function generate() {
+    if (!fileInput.files[0]) return;
+    const fd = new FormData();
+    fd.append('file', fileInput.files[0]);
+    fd.append('term', document.getElementById('term').value);
+    fd.append('year', document.getElementById('year').value);
+    document.getElementById('loading').classList.add('active');
+    try {
+      const res  = await fetch('/upload', { method:'POST', body: fd });
+      const data = await res.json();
+      document.getElementById('loading').classList.remove('active');
+      if (data.error) {
+        const t = document.getElementById('toast');
+        t.className = 'toast error'; t.textContent = '⚠️ ' + data.error; return;
+      }
+      sessionStorage.setItem('reportData', JSON.stringify(data));
+      window.location.href = '/reports';
+    } catch(e) {
+      document.getElementById('loading').classList.remove('active');
+      const t = document.getElementById('toast');
+      t.className = 'toast error'; t.textContent = '⚠️ Server error. Please try again.';
+    }
+  }
+</script>
+</body>
+</html>

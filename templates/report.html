@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Reports — EduReport</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    body { background: #e8e4dc; }
+
+    @media screen {
+      .toolbar {
+        background: var(--ink); padding: 0 40px; height: 56px;
+        display: flex; align-items: center; justify-content: space-between;
+        position: sticky; top: 0; z-index: 50;
+      }
+      .toolbar-left { display: flex; align-items: center; gap: 14px; }
+      .toolbar-right { display: flex; gap: 10px; }
+
+      .meta-bar {
+        background: var(--cream); border-bottom: 1px solid var(--border);
+        padding: 12px 40px; display: flex; gap: 28px; flex-wrap: wrap;
+      }
+      .meta-item { font-size: 13px; color: var(--muted); }
+      .meta-item strong { color: var(--ink); }
+
+      .report-nav {
+        background: var(--white); border-bottom: 1px solid var(--border);
+        padding: 0 40px; display: flex; gap: 4px; overflow-x: auto;
+      }
+      .nav-btn {
+        padding: 11px 14px; font-size: 13px;
+        border: none; background: transparent; cursor: pointer;
+        white-space: nowrap; color: var(--muted);
+        border-bottom: 2px solid transparent;
+        transition: all .2s; font-family: 'DM Sans', sans-serif;
+      }
+      .nav-btn:hover { color: var(--ink); }
+      .nav-btn.active { color: var(--gold); border-bottom-color: var(--gold); font-weight: 500; }
+
+      .reports-wrapper { padding: 48px 40px; max-width: 900px; margin: 0 auto; }
+    }
+
+    /* ── Report Card ── */
+    .report-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      margin-bottom: 48px;
+      box-shadow: 0 4px 32px rgba(0,0,0,.10);
+      page-break-after: always;
+    }
+
+    /* Dynamic accent — set by JS using school's colour */
+    .report-accent { height: 6px; }
+
+    /* Header */
+    .report-header {
+      padding: 28px 36px 22px;
+      display: flex; align-items: center; gap: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .report-badge-img {
+      width: 72px; height: 72px;
+      object-fit: contain; flex-shrink: 0;
+    }
+    .report-badge-placeholder {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--cream); border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; flex-shrink: 0;
+    }
+    .school-info { flex: 1; text-align: center; }
+    .school-info h2 { font-family: 'Playfair Display', serif; font-size: 24px; }
+    .school-info .school-address { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .school-info .school-motto {
+      font-size: 12px; font-style: italic; color: var(--muted);
+      margin-top: 3px;
+    }
+    .report-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--white);
+      padding: 6px 14px; border-radius: 4px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* Student info */
+    .student-section {
+      padding: 22px 36px; display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0; border-bottom: 1px solid var(--border);
+    }
+    .info-block { padding-right: 28px; }
+    .info-block:last-child { border-left: 1px solid var(--border); padding-left: 28px; padding-right: 0; }
+    .info-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+    .info-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); min-width: 80px; }
+    .info-value { font-size: 14px; font-weight: 500; }
+    .reg-mono { font-family: 'DM Mono', monospace; font-size: 13px; background: var(--cream); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border); }
+
+    /* Scores table */
+    .scores-section { padding: 22px 36px; border-bottom: 1px solid var(--border); }
+    .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--gold); font-weight: 600; margin-bottom: 14px; }
+    .scores-table { width: 100%; border-collapse: collapse; }
+    .scores-table th {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--muted);
+      padding: 8px 14px; text-align: left;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .scores-table td { padding: 10px 14px; font-size: 14px; border-bottom: 1px solid var(--border); }
+    .scores-table tr:last-child td { border-bottom: none; }
+    .scores-table .score-val { font-family: 'DM Mono', monospace; font-weight: 600; }
+    .scores-table tr.total-row td { font-weight: 600; background: var(--cream); }
+
+    /* Grade */
+    .grade-section { padding: 18px 36px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .grade-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 100px; font-size: 13px; font-weight: 500; }
+    .grade-A-plus { background: #fff8e7; border: 1.5px solid #f0c842; color: #b8860b; }
+    .grade-A      { background: #f0fff4; border: 1.5px solid #68d391; color: #276749; }
+    .grade-B      { background: #ebf8ff; border: 1.5px solid #63b3ed; color: #2b6cb0; }
+    .grade-C      { background: #f0f4ff; border: 1.5px solid #7f9cf5; color: #434190; }
+    .grade-D      { background: #fffaf0; border: 1.5px solid #f6ad55; color: #c05621; }
+    .grade-F      { background: #fff5f5; border: 1.5px solid #fc8181; color: #c53030; }
+    .position-badge { font-size: 13px; color: var(--muted); }
+    .progress-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; min-width: 80px; }
+    .progress-fill { height: 100%; border-radius: 3px; }
+
+    /* Comment/remark */
+    .comment-section { padding: 18px 36px; border-bottom: 1px solid var(--border); }
+    .comment-box { background: var(--cream); border: 1px solid var(--border); border-left: 4px solid var(--gold); padding: 12px 16px; font-size: 14px; line-height: 1.6; border-radius: 0 6px 6px 0; font-style: italic; }
+    .comment-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 8px; }
+
+    /* Footer */
+    .report-footer { padding: 20px 36px; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+    .sig-block { text-align: center; }
+    .sig-name { font-family: 'Playfair Display', serif; font-size: 15px; font-style: italic; padding-bottom: 3px; border-bottom: 1.5px solid var(--ink); margin-bottom: 4px; min-width: 140px; }
+    .sig-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+    .footer-stamp { font-size: 10px; color: var(--muted); text-align: right; line-height: 1.9; }
+    .next-term { font-size: 12px; color: var(--muted); text-align: center; }
+    .next-term strong { color: var(--ink); }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 80px 40px; color: var(--muted); }
+    .empty-state h3 { font-family: 'Playfair Display', serif; font-size: 24px; margin-bottom: 10px; color: var(--ink); }
+
+    /* Print */
+    @media print {
+      .toolbar, .meta-bar, .report-nav { display: none !important; }
+      body { background: white; }
+      .reports-wrapper { padding: 0; max-width: none; }
+      .report-card { box-shadow: none; margin-bottom: 0; border: none; border-top: 1px solid #ddd; }
+      .report-card:first-child { border-top: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <div class="nav-logo">E</div>
+    <span style="font-family:'Playfair Display',serif;font-size:18px;color:var(--white)">EduReport</span>
+  </div>
+  <div class="toolbar-right">
+    <button class="btn btn-ghost" onclick="window.location='/dashboard'" style="font-size:13px">← Dashboard</button>
+    <button class="btn btn-gold" onclick="window.print()">🖨 Print All</button>
+  </div>
+</div>
+
+<div class="meta-bar" id="metaBar" style="display:none">
+  <div class="meta-item">School: <strong id="metaSchool">—</strong></div>
+  <div class="meta-item">Class: <strong id="metaClass">—</strong></div>
+  <div class="meta-item">Term: <strong id="metaTerm">—</strong></div>
+  <div class="meta-item">Students: <strong id="metaCount">—</strong></div>
+  <div class="meta-item">Generated: <strong id="metaDate">—</strong></div>
+</div>
+
+<div class="report-nav" id="reportNav"></div>
+
+<div class="reports-wrapper" id="reportsWrapper">
+  <div class="empty-state">
+    <div style="font-size:48px;margin-bottom:16px">📋</div>
+    <h3>Loading Reports…</h3>
+  </div>
+</div>
+
+<script>
+function gradeClass(g) { return 'grade-' + g.replace('+','-plus'); }
+
+function buildReport(student, meta) {
+  const [grade, desc] = student.grade;
+  const scoreCols  = meta.columns.filter(c => c.type === 'score');
+  const textCols   = meta.columns.filter(c => c.type === 'text');
+  const maxScore   = scoreCols.length * 100;
+  const pct        = maxScore ? Math.min(100, Math.round((student.total / maxScore) * 100)) : 0;
+  const accent     = meta.accent_color || '#c89b3c';
+  const opt        = meta.optional || {};
+
+  // Badge HTML
+  const badgeHtml = meta.badge_url
+    ? `<img class="report-badge-img" src="${meta.badge_url}" alt="badge"/>`
+    : `<div class="report-badge-placeholder">🏫</div>`;
+
+  // Score rows
+  const scoreRows = scoreCols.map(c => `
+    <tr>
+      <td>${c.name}</td>
+      <td class="score-val">${student.scores[c.name] ?? '—'}</td>
+      <td style="color:var(--muted);font-size:12px">/ 100</td>
+    </tr>`).join('');
+
+  // Text score rows (conduct etc.)
+  const textRows = textCols.map(c => `
+    <tr>
+      <td>${c.name}</td>
+      <td colspan="2" style="font-style:italic;color:var(--muted)">${student.scores[c.name] || '—'}</td>
+    </tr>`).join('');
+
+  // Total row
+  const totalRow = `
+    <tr class="total-row">
+      <td>Total</td>
+      <td class="score-val" style="color:${accent}">${student.total}</td>
+      <td style="color:var(--muted);font-size:12px">/ ${maxScore}</td>
+    </tr>`;
+
+  // Comment
+  const commentHtml = (opt.comment && student.comment) ? `
+    <div class="comment-section">
+      <div class="comment-label">Teacher's Comment</div>
+      <div class="comment-box" style="border-left-color:${accent}">${student.comment}</div>
+    </div>` : '';
+
+  // Headteacher remark (from optional field — shown blank if enabled)
+  const htRemarkHtml = opt.headteacher_remark ? `
+    <div class="comment-section" style="border-top:1px solid var(--border)">
+      <div class="comment-label">Headteacher's Remark</div>
+      <div class="comment-box" style="border-left-color:${accent};min-height:40px">
+        ${student.headteacher_remark || '&nbsp;'}
+      </div>
+    </div>` : '';
+
+  // Position
+  const posHtml = opt.position
+    ? `<span class="position-badge">Position: <strong>${student.position} of ${meta.total_students}</strong></span>`
+    : '';
+
+  // Signature
+  const sigHtml = opt.signature
+    ? `<div class="sig-block">
+        <div class="sig-name">${student.signature || '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}</div>
+        <div class="sig-label">Class Teacher</div>
+       </div>`
+    : '<div></div>';
+
+  // Next term date
+  const nextTermHtml = opt.next_term_date
+    ? `<div class="next-term">Next term opens: <strong>${meta.next_term_date || '________________'}</strong></div>`
+    : '';
+
+  return `
+  <div class="report-card" id="report-${student.reg_no.replace(/\W/g,'_')}">
+    <div class="report-accent" style="background:linear-gradient(90deg,${accent},${accent}88)"></div>
+
+    <div class="report-header">
+      ${badgeHtml}
+      <div class="school-info">
+        <h2>${meta.school_name}</h2>
+        ${meta.address ? `<div class="school-address">${meta.address}</div>` : ''}
+        ${meta.motto   ? `<div class="school-motto">"${meta.motto}"</div>` : ''}
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:1px;text-transform:uppercase">
+          ${meta.term} ${meta.year} · Academic Report
+        </div>
+      </div>
+      <div class="report-label" style="background:${accent};color:${accent==='#0d0d0d'?'#fff':'#0d0d0d'}">
+        Report Card
+      </div>
+    </div>
+
+    <div class="student-section">
+      <div class="info-block">
+        <div class="info-row">
+          <span class="info-label">Full Name</span>
+          <span class="info-value">${student.name}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Reg. No.</span>
+          <span class="info-value reg-mono">${student.reg_no}</span>
+        </div>
+      </div>
+      <div class="info-block">
+        <div class="info-row">
+          <span class="info-label">Class</span>
+          <span class="info-value">${student.class}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Year</span>
+          <span class="info-value">${meta.year}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="scores-section">
+      <div class="section-title">Academic Performance</div>
+      <table class="scores-table">
+        <thead><tr><th>Subject / Field</th><th>Score</th><th></th></tr></thead>
+        <tbody>${scoreRows}${textRows}${totalRow}</tbody>
+      </table>
+    </div>
+
+    <div class="grade-section">
+      <span class="grade-pill ${gradeClass(grade)}"><strong>${grade}</strong> — ${desc}</span>
+      ${posHtml}
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${accent},${accent}88)"></div>
+      </div>
+    </div>
+
+    ${commentHtml}
+    ${htRemarkHtml}
+
+    <div class="report-footer">
+      ${sigHtml}
+      ${nextTermHtml}
+      <div class="footer-stamp">
+        Generated: ${meta.generated_at}<br>
+        ${meta.school_name} · ${meta.term} ${meta.year}
+      </div>
+    </div>
+  </div>`;
+}
+
+function init() {
+  const raw = sessionStorage.getItem('reportData');
+  if (!raw) {
+    document.getElementById('reportsWrapper').innerHTML = `
+      <div class="empty-state">
+        <div style="font-size:48px;margin-bottom:16px">⚠️</div>
+        <h3>No Report Data</h3>
+        <p>Go back to the dashboard and upload an Excel file.</p>
+        <br><a href="/dashboard" style="color:var(--gold)">← Dashboard</a>
+      </div>`;
+    return;
+  }
+
+  const { students, meta } = JSON.parse(raw);
+
+  // Meta bar
+  document.getElementById('metaBar').style.display = 'flex';
+  document.getElementById('metaSchool').textContent = meta.school_name;
+  document.getElementById('metaClass').textContent  = meta.class_name;
+  document.getElementById('metaTerm').textContent   = `${meta.term} ${meta.year}`;
+  document.getElementById('metaCount').textContent  = `${meta.total_students} students`;
+  document.getElementById('metaDate').textContent   = meta.generated_at;
+
+  // Nav
+  const nav = document.getElementById('reportNav');
+  students.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.textContent = s.name.split(' ')[0];
+    btn.onclick = () => {
+      document.getElementById(`report-${s.reg_no.replace(/\W/g,'_')}`).scrollIntoView({behavior:'smooth',block:'start'});
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    nav.appendChild(btn);
+  });
+
+  // Render
+  document.getElementById('reportsWrapper').innerHTML = students.map(s => buildReport(s, meta)).join('');
+}
+
+init();
+</script>
+</body>
+</html>

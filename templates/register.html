@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Set Up Your School — EduReport</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    body { background: #e8e4dc; }
+    .page-wrap {
+      max-width: 780px; margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+    .page-header { margin-bottom: 36px; }
+    .page-header h1 { font-size: 36px; margin-bottom: 6px; }
+    .page-header p  { color: var(--muted); font-size: 15px; }
+
+    /* Steps indicator */
+    .steps {
+      display: flex; align-items: center;
+      gap: 0; margin-bottom: 36px;
+    }
+    .step {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--muted);
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--border); color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; flex-shrink: 0;
+      transition: all .3s;
+    }
+    .step.active .step-num  { background: var(--gold); color: var(--ink); }
+    .step.done  .step-num  { background: var(--success); color: var(--white); }
+    .step.active { color: var(--ink); font-weight: 500; }
+    .step-line {
+      flex: 1; height: 1px; background: var(--border); margin: 0 10px;
+    }
+
+    /* Step panels */
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+
+    /* Color options */
+    .color-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+    .color-swatch {
+      width: 36px; height: 36px; border-radius: 50%;
+      cursor: pointer; border: 3px solid transparent;
+      transition: all .2s; position: relative;
+    }
+    .color-swatch.selected { border-color: var(--ink); transform: scale(1.15); }
+    .color-swatch:hover { transform: scale(1.1); }
+
+    /* Column builder */
+    #col-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .col-row {
+      display: grid; grid-template-columns: 1fr 140px 40px;
+      gap: 10px; align-items: center;
+      padding: 10px 14px;
+      background: var(--cream); border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .col-row input, .col-row select { margin: 0; }
+    .col-row .rm {
+      background: none; border: none;
+      color: var(--muted); font-size: 20px;
+      cursor: pointer; text-align: center;
+      border-radius: 4px; line-height: 1;
+    }
+    .col-row .rm:hover { color: var(--danger); }
+
+    /* Optional field toggles */
+    .opt-list { display: flex; flex-direction: column; }
+
+    /* Nav buttons */
+    .step-nav {
+      display: flex; justify-content: space-between;
+      margin-top: 28px;
+    }
+
+    .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 560px) { .form-2col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="/dashboard">
+    <div class="nav-logo">E</div>
+    <span class="nav-title">EduReport</span>
+  </a>
+</nav>
+
+<div class="page-wrap">
+  <div class="page-header">
+    <h1>Set Up Your School</h1>
+    <p>This takes about 3 minutes. You can change everything later in Settings.</p>
+  </div>
+
+  <!-- Steps indicator -->
+  <div class="steps">
+    <div class="step active" id="si-1"><div class="step-num">1</div> School Info</div>
+    <div class="step-line"></div>
+    <div class="step" id="si-2"><div class="step-num">2</div> Badge & Colours</div>
+    <div class="step-line"></div>
+    <div class="step" id="si-3"><div class="step-num">3</div> Report Columns</div>
+    <div class="step-line"></div>
+    <div class="step" id="si-4"><div class="step-num">4</div> Optional Fields</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ── Step 1: School Info ── -->
+  <div class="step-panel active card" id="step-1">
+    <div class="section-label">School Information</div>
+    <div class="form-group">
+      <label class="field-label">School Name *</label>
+      <input type="text" id="school_name" placeholder="e.g. St. Mary's Secondary School"/>
+    </div>
+    <div class="form-2col">
+      <div class="form-group">
+        <label class="field-label">Address / Location</label>
+        <input type="text" id="address" placeholder="e.g. Kampala, Uganda"/>
+      </div>
+      <div class="form-group">
+        <label class="field-label">School Motto</label>
+        <input type="text" id="motto" placeholder="e.g. Excellence Through Knowledge"/>
+      </div>
+    </div>
+    <div class="step-nav">
+      <span></span>
+      <button class="btn btn-primary" onclick="goStep(2)">Next: Badge & Colours →</button>
+    </div>
+  </div>
+
+  <!-- ── Step 2: Badge & Colours ── -->
+  <div class="step-panel card" id="step-2">
+    <div class="section-label">School Badge</div>
+    <div class="badge-upload-area" id="badgeArea">
+      <input type="file" id="badgeInput" accept="image/png,image/jpeg,image/svg+xml"/>
+      <div class="badge-preview" id="badgePreview">
+        <span class="placeholder">🏫</span>
+        <img id="badgeImg" src="" alt="badge"/>
+      </div>
+      <div class="badge-upload-text">
+        <h4>Upload School Badge</h4>
+        <p>PNG with transparent background recommended · Max 2MB</p>
+      </div>
+      <button class="badge-remove" id="badgeRemove" onclick="removeBadge(event)">×</button>
+    </div>
+
+    <hr class="divider"/>
+    <div class="section-label">Accent Colour</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">This colour appears on headers and highlights in the report.</p>
+    <div class="color-grid" id="colorGrid"></div>
+    <input type="hidden" id="accent_color" value="#c89b3c"/>
+
+    <div class="step-nav">
+      <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Next: Report Columns →</button>
+    </div>
+  </div>
+
+  <!-- ── Step 3: Custom Columns ── -->
+  <div class="step-panel card" id="step-3">
+    <div class="section-label">Report Columns</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:20px">
+      Define the columns your Excel sheet will have. <strong>NAME, REG NO, CLASS</strong> are always included automatically.
+      Add your subjects or any custom fields below.
+    </p>
+
+    <div id="col-list"></div>
+    <button class="btn btn-ghost" onclick="addColumn()" style="width:100%">+ Add Column</button>
+
+    <div class="step-nav">
+      <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(4)">Next: Optional Fields →</button>
+    </div>
+  </div>
+
+  <!-- ── Step 4: Optional Fields ── -->
+  <div class="step-panel card" id="step-4">
+    <div class="section-label">Optional Report Fields</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:20px">
+      Choose which extra fields to show on the report card.
+    </p>
+    <div class="opt-list" id="optList"></div>
+
+    <hr class="divider"/>
+    <div id="toast-save" class="toast"></div>
+    <div class="step-nav">
+      <button class="btn btn-ghost" onclick="goStep(3)">← Back</button>
+      <button class="btn btn-gold btn-full" onclick="saveSetup()" id="saveBtn">
+        ✦ Save & Go to Dashboard
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div id="loading"><div class="spinner"></div><p>Saving your school profile…</p></div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let badgeBase64 = '';
+  let columns = [];
+  let currentStep = 1;
+
+  const COLORS = [
+    { hex: '#c89b3c', label: 'Gold'    },
+    { hex: '#1a6b3a', label: 'Forest'  },
+    { hex: '#1d4e8f', label: 'Royal'   },
+    { hex: '#7b2d8b', label: 'Purple'  },
+    { hex: '#c0392b', label: 'Crimson' },
+    { hex: '#2c7a7b', label: 'Teal'    },
+    { hex: '#0d0d0d', label: 'Midnight'},
+    { hex: '#4a4a4a', label: 'Slate'   },
+  ];
+
+  const OPTIONAL_FIELDS = [
+    { key: 'comment',          label: 'Teacher Comment',        desc: 'Class teacher remark per student' },
+    { key: 'headteacher_remark', label: 'Headteacher Remark',   desc: 'Separate remark from headteacher' },
+    { key: 'signature',        label: 'Teacher Signature',       desc: 'Teacher name shown at bottom' },
+    { key: 'position',         label: 'Class Position',          desc: 'Rank e.g. 3rd out of 45' },
+    { key: 'next_term_date',   label: 'Next Term Opening Date',  desc: 'Shown at the bottom of the report' },
+    { key: 'conduct',          label: 'Conduct / Discipline',    desc: 'Separate conduct grade or remark' },
+  ];
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  buildColorGrid();
+  buildOptionalFields();
+  addColumn('Maths', 'score');
+  addColumn('English', 'score');
+  addColumn('Science', 'score');
+
+  function buildColorGrid() {
+    const grid = document.getElementById('colorGrid');
+    COLORS.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'color-swatch' + (c.hex === '#c89b3c' ? ' selected' : '');
+      el.style.background = c.hex;
+      el.title = c.label;
+      el.onclick = () => {
+        document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+        document.getElementById('accent_color').value = c.hex;
+      };
+      grid.appendChild(el);
+    });
+  }
+
+  function buildOptionalFields() {
+    const list = document.getElementById('optList');
+    OPTIONAL_FIELDS.forEach(f => {
+      const def = ['comment','signature','position'].includes(f.key);
+      list.innerHTML += `
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <h4>${f.label}</h4>
+          <p>${f.desc}</p>
+        </div>
+        <button class="toggle ${def?'on':''}" id="tog-${f.key}" onclick="toggleOpt(this)" data-key="${f.key}"></button>
+      </div>`;
+    });
+  }
+
+  function toggleOpt(btn) { btn.classList.toggle('on'); }
+
+  // ── Badge ──────────────────────────────────────────────────────────────────
+  document.getElementById('badgeInput').addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) return showToast('Badge image must be under 2MB');
+    const reader = new FileReader();
+    reader.onload = e => {
+      badgeBase64 = e.target.result;
+      document.getElementById('badgeImg').src = badgeBase64;
+      document.getElementById('badgeImg').style.display = 'block';
+      document.getElementById('badgePreview').querySelector('.placeholder').style.display = 'none';
+      document.getElementById('badgeArea').classList.add('has-badge');
+      document.getElementById('badgeRemove').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function removeBadge(e) {
+    e.preventDefault(); e.stopPropagation();
+    badgeBase64 = '';
+    document.getElementById('badgeImg').src = '';
+    document.getElementById('badgeImg').style.display = 'none';
+    document.getElementById('badgePreview').querySelector('.placeholder').style.display = '';
+    document.getElementById('badgeArea').classList.remove('has-badge');
+    document.getElementById('badgeRemove').style.display = 'none';
+    document.getElementById('badgeInput').value = '';
+  }
+
+  // ── Columns ────────────────────────────────────────────────────────────────
+  function addColumn(name='', type='score') {
+    const id = 'col-' + Date.now() + Math.random().toString(36).slice(2,5);
+    const div = document.createElement('div');
+    div.className = 'col-row'; div.id = id;
+    div.innerHTML = `
+      <input type="text" placeholder="Column name e.g. Mathematics" value="${name}"/>
+      <select>
+        <option value="score"  ${type==='score' ?'selected':''}>Score (number)</option>
+        <option value="text"   ${type==='text'  ?'selected':''}>Text (remark)</option>
+      </select>
+      <button class="rm" onclick="document.getElementById('${id}').remove()">×</button>`;
+    document.getElementById('col-list').appendChild(div);
+  }
+
+  function getColumns() {
+    return [...document.querySelectorAll('#col-list .col-row')].map(row => ({
+      name: row.querySelector('input').value.trim(),
+      type: row.querySelector('select').value
+    })).filter(c => c.name);
+  }
+
+  // ── Steps ──────────────────────────────────────────────────────────────────
+  function goStep(n) {
+    // Validate current step
+    if (n > currentStep) {
+      if (currentStep === 1 && !document.getElementById('school_name').value.trim())
+        return showToast('Please enter your school name');
+      if (currentStep === 3 && getColumns().length === 0)
+        return showToast('Please add at least one column');
+    }
+
+    // Update indicators
+    for (let i = 1; i <= 4; i++) {
+      const si = document.getElementById('si-'+i);
+      si.classList.remove('active','done');
+      if (i < n) si.classList.add('done');
+      if (i === n) si.classList.add('active');
+    }
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('step-'+n).classList.add('active');
+    currentStep = n;
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  // ── Save ───────────────────────────────────────────────────────────────────
+  async function saveSetup() {
+    const cols = getColumns();
+    if (!cols.length) return showToast('Please add at least one column', 'toast-save');
+
+    const optional = {};
+    OPTIONAL_FIELDS.forEach(f => {
+      optional[f.key] = document.getElementById('tog-'+f.key).classList.contains('on');
+    });
+
+    const payload = {
+      school_name:    document.getElementById('school_name').value.trim(),
+      address:        document.getElementById('address').value.trim(),
+      motto:          document.getElementById('motto').value.trim(),
+      accent_color:   document.getElementById('accent_color').value,
+      columns:        cols,
+      optional_fields: optional,
+      badge_base64:   badgeBase64,
+    };
+
+    document.getElementById('loading').classList.add('active');
+    try {
+      const res  = await fetch('/setup/save', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      document.getElementById('loading').classList.remove('active');
+      if (data.error) return showToast(data.error, 'toast-save');
+      window.location.href = '/dashboard';
+    } catch(e) {
+      document.getElementById('loading').classList.remove('active');
+      showToast('Error saving. Please try again.', 'toast-save');
+    }
+  }
+
+  function showToast(msg, id='toast') {
+    const el = document.getElementById(id);
+    el.className = 'toast error';
+    el.textContent = '⚠️ ' + msg;
+  }
+</script>
+</body>
+</html>

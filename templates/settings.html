@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Settings — EduReport</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    body { background: #e8e4dc; }
+    .page-wrap { max-width: 820px; margin: 0 auto; padding: 48px 24px 80px; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-size: 34px; margin-bottom: 6px; }
+    .page-header p  { color: var(--muted); font-size: 14px; }
+
+    .settings-section { background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 32px; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    .settings-section-title {
+      font-family: 'Playfair Display', serif; font-size: 20px;
+      margin-bottom: 6px;
+    }
+    .settings-section-desc { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+    .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width: 560px) { .form-2col { grid-template-columns: 1fr; } }
+
+    .color-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+    .color-swatch {
+      width: 36px; height: 36px; border-radius: 50%;
+      cursor: pointer; border: 3px solid transparent; transition: all .2s;
+    }
+    .color-swatch.selected { border-color: var(--ink); transform: scale(1.15); }
+    .color-swatch:hover { transform: scale(1.1); }
+
+    #col-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .col-row {
+      display: grid; grid-template-columns: 1fr 140px 40px;
+      gap: 10px; align-items: center;
+      padding: 10px 14px;
+      background: var(--cream); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .col-row input, .col-row select { margin: 0; }
+    .col-row .rm { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; text-align: center; border-radius: 4px; line-height: 1; }
+    .col-row .rm:hover { color: var(--danger); }
+
+    .opt-list { display: flex; flex-direction: column; }
+
+    .save-bar {
+      position: sticky; bottom: 0;
+      background: var(--white); border-top: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 -4px 20px rgba(0,0,0,.06);
+    }
+    .save-bar p { font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="/dashboard">
+    <div class="nav-logo">E</div>
+    <span class="nav-title">EduReport</span>
+  </a>
+  <div class="nav-links">
+    <a href="/dashboard" class="nav-link">Dashboard</a>
+    <a href="/settings"  class="nav-link active">Settings</a>
+    <a href="/auth/logout" class="nav-link">Sign Out</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <div class="page-header">
+    <h1>School Settings</h1>
+    <p>All changes take effect immediately on your next report generation.</p>
+  </div>
+
+  <div id="toast" class="toast" style="margin-bottom:20px"></div>
+
+  <!-- ── School Info ── -->
+  <div class="settings-section">
+    <h2 class="settings-section-title">School Information</h2>
+    <p class="settings-section-desc">This appears on every report card header.</p>
+    <div class="form-group">
+      <label class="field-label">School Name</label>
+      <input type="text" id="school_name" value="{{ school.school_name }}"/>
+    </div>
+    <div class="form-2col">
+      <div class="form-group">
+        <label class="field-label">Address / Location</label>
+        <input type="text" id="address" value="{{ school.address or '' }}"/>
+      </div>
+      <div class="form-group">
+        <label class="field-label">School Motto</label>
+        <input type="text" id="motto" value="{{ school.motto or '' }}"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Badge ── -->
+  <div class="settings-section">
+    <h2 class="settings-section-title">School Badge</h2>
+    <p class="settings-section-desc">PNG with a transparent background looks best on reports.</p>
+    <div class="badge-upload-area {% if school.badge_url %}has-badge{% endif %}" id="badgeArea">
+      <input type="file" id="badgeInput" accept="image/png,image/jpeg,image/svg+xml"/>
+      <div class="badge-preview" id="badgePreview">
+        <span class="placeholder" {% if school.badge_url %}style="display:none"{% endif %}>🏫</span>
+        <img id="badgeImg" src="{{ school.badge_url or '' }}" alt="badge"
+             style="display:{% if school.badge_url %}block{% else %}none{% endif %}"/>
+      </div>
+      <div class="badge-upload-text">
+        <h4>{% if school.badge_url %}Change Badge{% else %}Upload Badge{% endif %}</h4>
+        <p>PNG transparent background · Max 2MB</p>
+      </div>
+      <button class="badge-remove" id="badgeRemove"
+              style="display:{% if school.badge_url %}block{% else %}none{% endif %}"
+              onclick="removeBadge(event)">×</button>
+    </div>
+    <input type="hidden" id="badge_url" value="{{ school.badge_url or '' }}"/>
+  </div>
+
+  <!-- ── Colours ── -->
+  <div class="settings-section">
+    <h2 class="settings-section-title">Accent Colour</h2>
+    <p class="settings-section-desc">Used on report headers and highlights.</p>
+    <div class="color-grid" id="colorGrid"></div>
+    <input type="hidden" id="accent_color" value="{{ school.accent_color or '#c89b3c' }}"/>
+  </div>
+
+  <!-- ── Columns ── -->
+  <div class="settings-section">
+    <h2 class="settings-section-title">Report Columns</h2>
+    <p class="settings-section-desc">
+      Define the columns your Excel upload will contain. <strong>NAME, REG NO, CLASS</strong> are always included.
+      Changes here will apply to your next upload.
+    </p>
+    <div id="col-list"></div>
+    <button class="btn btn-ghost" onclick="addColumn()" style="width:100%">+ Add Column</button>
+  </div>
+
+  <!-- ── Optional fields ── -->
+  <div class="settings-section">
+    <h2 class="settings-section-title">Optional Report Fields</h2>
+    <p class="settings-section-desc">Turn these on or off to customise what appears on the report card.</p>
+    <div class="opt-list" id="optList"></div>
+  </div>
+
+</div>
+
+<!-- Sticky save bar -->
+<div class="save-bar">
+  <p>Changes are not saved until you click Save.</p>
+  <button class="btn btn-gold" onclick="saveSettings()">💾 Save Settings</button>
+</div>
+
+<div id="loading"><div class="spinner"></div><p>Saving settings…</p></div>
+
+<script>
+  let badgeBase64 = '';
+
+  const COLORS = [
+    '#c89b3c','#1a6b3a','#1d4e8f','#7b2d8b',
+    '#c0392b','#2c7a7b','#0d0d0d','#4a4a4a',
+  ];
+
+  const OPTIONAL_FIELDS = [
+    { key: 'comment',            label: 'Teacher Comment',       desc: 'Class teacher remark per student' },
+    { key: 'headteacher_remark', label: 'Headteacher Remark',    desc: 'Separate remark from headteacher' },
+    { key: 'signature',          label: 'Teacher Signature',     desc: 'Teacher name shown at bottom' },
+    { key: 'position',           label: 'Class Position',        desc: 'Rank e.g. 3rd out of 45' },
+    { key: 'next_term_date',     label: 'Next Term Opening Date',desc: 'Shown at the bottom of report' },
+    { key: 'conduct',            label: 'Conduct / Discipline',  desc: 'Separate conduct grade or remark' },
+  ];
+
+  // Server-provided values from Jinja
+  const savedCols     = {{ school.columns | tojson }};
+  const savedOptional = {{ school.optional_fields | tojson }};
+
+  // ── Build colour grid ────────────────────────────────────────────────────
+  const currentColor = document.getElementById('accent_color').value;
+  COLORS.forEach(hex => {
+    const el = document.createElement('div');
+    el.className = 'color-swatch' + (hex === currentColor ? ' selected' : '');
+    el.style.background = hex;
+    el.onclick = () => {
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('accent_color').value = hex;
+    };
+    document.getElementById('colorGrid').appendChild(el);
+  });
+
+  // ── Build optional fields ────────────────────────────────────────────────
+  const optList = document.getElementById('optList');
+  OPTIONAL_FIELDS.forEach(f => {
+    const on = savedOptional[f.key] === true;
+    optList.innerHTML += `
+    <div class="toggle-row">
+      <div class="toggle-info"><h4>${f.label}</h4><p>${f.desc}</p></div>
+      <button class="toggle ${on?'on':''}" id="tog-${f.key}" onclick="this.classList.toggle('on')"></button>
+    </div>`;
+  });
+
+  // ── Build columns ────────────────────────────────────────────────────────
+  savedCols.forEach(c => addColumn(c.name, c.type));
+
+  function addColumn(name='', type='score') {
+    const id = 'col-' + Date.now() + Math.random().toString(36).slice(2,5);
+    const div = document.createElement('div');
+    div.className = 'col-row'; div.id = id;
+    div.innerHTML = `
+      <input type="text" placeholder="Column name e.g. Mathematics" value="${name}"/>
+      <select>
+        <option value="score" ${type==='score'?'selected':''}>Score (number)</option>
+        <option value="text"  ${type==='text' ?'selected':''}>Text (remark)</option>
+      </select>
+      <button class="rm" onclick="document.getElementById('${id}').remove()">×</button>`;
+    document.getElementById('col-list').appendChild(div);
+  }
+
+  function getColumns() {
+    return [...document.querySelectorAll('#col-list .col-row')].map(r => ({
+      name: r.querySelector('input').value.trim(),
+      type: r.querySelector('select').value
+    })).filter(c => c.name);
+  }
+
+  // ── Badge ────────────────────────────────────────────────────────────────
+  document.getElementById('badgeInput').addEventListener('change', function() {
+    const file = this.files[0]; if (!file) return;
+    if (file.size > 2*1024*1024) return showToast('Badge must be under 2MB');
+    const reader = new FileReader();
+    reader.onload = e => {
+      badgeBase64 = e.target.result;
+      document.getElementById('badgeImg').src = badgeBase64;
+      document.getElementById('badgeImg').style.display = 'block';
+      document.getElementById('badgePreview').querySelector('.placeholder').style.display = 'none';
+      document.getElementById('badgeArea').classList.add('has-badge');
+      document.getElementById('badgeRemove').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function removeBadge(e) {
+    e.preventDefault(); e.stopPropagation();
+    badgeBase64 = '';
+    document.getElementById('badge_url').value = '';
+    document.getElementById('badgeImg').src = '';
+    document.getElementById('badgeImg').style.display = 'none';
+    document.getElementById('badgePreview').querySelector('.placeholder').style.display = '';
+    document.getElementById('badgeArea').classList.remove('has-badge');
+    document.getElementById('badgeRemove').style.display = 'none';
+    document.getElementById('badgeInput').value = '';
+  }
+
+  // ── Save ─────────────────────────────────────────────────────────────────
+  async function saveSettings() {
+    const cols = getColumns();
+    if (!document.getElementById('school_name').value.trim()) return showToast('School name is required');
+    if (!cols.length) return showToast('Please add at least one column');
+
+    const optional = {};
+    OPTIONAL_FIELDS.forEach(f => {
+      optional[f.key] = document.getElementById('tog-'+f.key).classList.contains('on');
+    });
+
+    const payload = {
+      school_name:    document.getElementById('school_name').value.trim(),
+      address:        document.getElementById('address').value.trim(),
+      motto:          document.getElementById('motto').value.trim(),
+      accent_color:   document.getElementById('accent_color').value,
+      columns:        cols,
+      optional_fields: optional,
+      badge_base64:   badgeBase64,
+      badge_url:      document.getElementById('badge_url').value,
+    };
+
+    document.getElementById('loading').classList.add('active');
+    try {
+      const res  = await fetch('/settings/save', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      document.getElementById('loading').classList.remove('active');
+      if (data.error) return showToast(data.error);
+      showToast('Settings saved successfully!', 'success');
+    } catch(e) {
+      document.getElementById('loading').classList.remove('active');
+      showToast('Error saving. Please try again.');
+    }
+  }
+
+  function showToast(msg, type='error') {
+    const t = document.getElementById('toast');
+    t.className = 'toast ' + type;
+    t.textContent = (type==='error'?'⚠️ ':'✅ ') + msg;
+    t.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+</script>
+</body>
+</html>
